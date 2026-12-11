@@ -13,7 +13,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { definePluginApp, Markdown, useBbNavigate, useRealtime, useRpc, useSettings } from "@get-bb/plugin-sdk/app";
 import type { PluginThreadHeaderActionProps, PluginThreadPanelProps } from "@get-bb/plugin-sdk/app";
 import { renderMarkdown } from "./board";
-import { BoardTabs } from "./board-tabs";
+import { BoardTabs, requestFocus } from "./board-tabs";
 import type { Board, rpcContract } from "./server";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
@@ -63,7 +63,7 @@ function formatTime(iso: string | null): string | null {
   return when.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
 }
 
-function BoardPanel({ threadId, params }: PluginThreadPanelProps) {
+function BoardPanel({ threadId }: PluginThreadPanelProps) {
   const { board, error } = useBoard(threadId);
   const { values } = useSettings();
   // Tabs unless the setting says markdown: also while settings load, so there is no flash.
@@ -95,18 +95,7 @@ function BoardPanel({ threadId, params }: PluginThreadPanelProps) {
     );
   }
   // Keyed by thread and style: tab and filter state reset when either changes.
-  if (style === "tabs") {
-    const focus = (params as { focus?: unknown } | null)?.focus;
-    return (
-      <BoardTabs
-        key={threadId}
-        board={board}
-        threadId={threadId}
-        updated={updated}
-        focusId={typeof focus === "string" ? focus : null}
-      />
-    );
-  }
+  if (style === "tabs") return <BoardTabs key={threadId} board={board} threadId={threadId} updated={updated} />;
   const openQuestions = board.items.some((item) => item.kind === "question" && item.status === "open");
   return (
     <div className="flex min-w-0 flex-col gap-3">
@@ -131,15 +120,13 @@ function BoardBadge({ threadId, isCompactViewport }: PluginThreadHeaderActionPro
   const newest = board?.items.at(-1)?.id ?? null;
 
   // An auto-open names the new item so the Tabs style starts on its tab.
+  // Not through panel params: different params would open a second tab.
   const openPanel = useCallback(
     (focusId?: string) => {
-      navigate.openThreadPanel({
-        actionId: PANEL_ACTION_ID,
-        title: PANEL_TITLE,
-        ...(focusId === undefined ? {} : { params: { focus: focusId } }),
-      });
+      if (focusId !== undefined) requestFocus(threadId, focusId);
+      navigate.openThreadPanel({ actionId: PANEL_ACTION_ID, title: PANEL_TITLE });
     },
-    [navigate],
+    [navigate, threadId],
   );
 
   // Open the panel once per newly added item, so closing the tab sticks until

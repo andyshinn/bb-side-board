@@ -263,11 +263,19 @@ function plural(count: number, word: string): string {
   return `\`${count} ${word}${count === 1 ? "" : "s"}\``;
 }
 
-/** Inline text that starts a paragraph: also keep it from opening a heading, quote, list, rule or fence. */
+/**
+ * Inline text that starts a paragraph: also keep it from opening a block (a
+ * heading, quote, list, thematic break or fence). Inline syntax such as a
+ * `code span` at the start is left alone.
+ */
 function paragraph(text: string): string {
-  return inline(text)
-    .replace(/^(\s*\d+)([.)])/, "$1\\$2")
-    .replace(/^(\s*)([#>*+=_~`|-])/, "$1\\$2");
+  const safe = inline(text);
+  const block =
+    /^\s{0,3}(#{1,6}(\s|$)|>|[-+*](\s|$)|\d{1,9}[.)](\s|$)|`{3,}|~{3,})/.test(safe) ||
+    /^\s{0,3}([-*_])(\s*\1){2,}\s*$/.test(safe);
+  if (!block) return safe;
+  // Escape the marker's last character: "\#", "\>", "\-", "1\.", "\```".
+  return safe.replace(/^(\s*\d*)(\S)/, "$1\\$2");
 }
 
 export type MarkdownOptions = {

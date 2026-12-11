@@ -43,8 +43,12 @@ function useAnswer(threadId: string) {
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
 
+  const clickRef = useRef(0);
   const answer = useCallback(
     async (text: string) => {
+      const click = ++clickRef.current;
+      clearTimeout(timer.current);
+      setNotice(null);
       if (composer !== undefined) {
         try {
           composer.insert(text, { at: "end", block: true });
@@ -55,7 +59,7 @@ function useAnswer(threadId: string) {
         }
       }
       const copied = await experimental_copyToClipboard({ text }).catch(() => false);
-      clearTimeout(timer.current);
+      if (click !== clickRef.current) return; // A newer click owns the footer.
       if (copied) {
         setNotice({ copied: true });
         timer.current = setTimeout(() => setNotice(null), COPIED_MS);
@@ -103,25 +107,32 @@ function tabView(view: ViewModel, tab: Tab): KindView {
 /** Blocking only applies where questions are listed. */
 const hasQuestions = (tab: Tab) => tab === "question" || tab === "all";
 
-export function BoardTabs({
-  board,
-  threadId,
-  updated,
-  focusId,
-}: {
-  board: Board;
-  threadId: string;
-  updated: string | null;
-  /** The item whose arrival auto-opened the panel: start on its tab. */
-  focusId: string | null;
-}) {
+/**
+ * The item whose arrival made the badge auto-open the panel, per thread. The
+ * panel mounts after the open, so it starts on that item's tab. Keyed by
+ * thread so split views stay separate; consumed by the next mount.
+ */
+const pendingFocus = new Map<string, string>();
+
+export function requestFocus(threadId: string, itemId: string) {
+  pendingFocus.set(threadId, itemId);
+}
+
+function takeFocus(threadId: string): string | null {
+  const itemId = pendingFocus.get(threadId) ?? null;
+  pendingFocus.delete(threadId);
+  return itemId;
+}
+
+export function BoardTabs({ board, threadId, updated }: { board: Board; threadId: string; updated: string | null }) {
   const ids = useId();
   const tabId = (kind: Tab) => `${ids}-tab-${kind}`;
   const listId = `${ids}-list`;
   const view = useMemo(() => viewModel(board), [board]);
-  const [tab, setTab] = useState<Tab>(
-    () => board.items.find((item) => item.id === focusId && item.status === "open")?.kind ?? defaultTab(board),
-  );
+  const [tab, setTab] = useState<Tab>(() => {
+    const focusId = takeFocus(threadId);
+    return board.items.find((item) => item.id === focusId && item.status === "open")?.kind ?? defaultTab(board);
+  });
   const [filter, setFilter] = useState<Filter>("all");
   const { answer, notice } = useAnswer(threadId);
   const { ref: rootRef, width } = useWidth<HTMLDivElement>();
@@ -138,11 +149,13 @@ export function BoardTabs({
   useEffect(() => {
     if (newest === null || newest.id === seenRef.current) return;
     seenRef.current = newest.id;
+    // Already open, so this panel shows the item; a later mount should not.
+    pendingFocus.delete(threadId);
     setTab((current) => (current === "all" ? current : newest.kind));
     setFilter((current) =>
       current === "all" || current === "open" || (current === "blocking" && newest.blocking) ? current : "open",
     );
-  }, [newest]);
+  }, [newest, threadId]);
 
   const onTabKey = (event: KeyboardEvent<HTMLDivElement>) => {
     const index = TABS.findIndex((entry) => entry.kind === tab);

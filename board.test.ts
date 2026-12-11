@@ -217,6 +217,8 @@ describe("renderMarkdown", () => {
         { kind: "question", label: "Protocol", title: "# Which protocol should we use?" },
         { kind: "question", label: "Order", title: "1. First or second?" },
         { kind: "question", label: "Quote", title: "> quoted?" },
+        { kind: "question", label: "Config", title: "`settings.json` or `config.toml`?" },
+        { kind: "question", label: "Fence", title: "``` fenced?" },
       ],
       NOW,
     );
@@ -224,6 +226,8 @@ describe("renderMarkdown", () => {
     expect(md).toContain("\n\\# Which protocol should we use?\n");
     expect(md).toContain("\n1\\. First or second?\n");
     expect(md).toContain("\n\\> quoted?\n");
+    expect(md).toContain("\n`settings.json` or `config.toml`?\n");
+    expect(md).toContain("\n\\``` fenced?\n");
   });
 
   it("keeps agent text from opening raw HTML", () => {
