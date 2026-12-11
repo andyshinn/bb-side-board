@@ -63,7 +63,7 @@ function formatTime(iso: string | null): string | null {
   return when.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
 }
 
-function BoardPanel({ threadId }: PluginThreadPanelProps) {
+function BoardPanel({ threadId, params }: PluginThreadPanelProps) {
   const { board, error } = useBoard(threadId);
   const { values } = useSettings();
   // Tabs unless the setting says markdown: also while settings load, so there is no flash.
@@ -95,7 +95,18 @@ function BoardPanel({ threadId }: PluginThreadPanelProps) {
     );
   }
   // Keyed by thread and style: tab and filter state reset when either changes.
-  if (style === "tabs") return <BoardTabs key={threadId} board={board} threadId={threadId} updated={updated} />;
+  if (style === "tabs") {
+    const focus = (params as { focus?: unknown } | null)?.focus;
+    return (
+      <BoardTabs
+        key={threadId}
+        board={board}
+        threadId={threadId}
+        updated={updated}
+        focusId={typeof focus === "string" ? focus : null}
+      />
+    );
+  }
   const openQuestions = board.items.some((item) => item.kind === "question" && item.status === "open");
   return (
     <div className="flex min-w-0 flex-col gap-3">
@@ -119,9 +130,17 @@ function BoardBadge({ threadId, isCompactViewport }: PluginThreadHeaderActionPro
   const blocking = openItems.some((item) => item.blocking);
   const newest = board?.items.at(-1)?.id ?? null;
 
-  const openPanel = useCallback(() => {
-    navigate.openThreadPanel({ actionId: PANEL_ACTION_ID, title: PANEL_TITLE });
-  }, [navigate]);
+  // An auto-open names the new item so the Tabs style starts on its tab.
+  const openPanel = useCallback(
+    (focusId?: string) => {
+      navigate.openThreadPanel({
+        actionId: PANEL_ACTION_ID,
+        title: PANEL_TITLE,
+        ...(focusId === undefined ? {} : { params: { focus: focusId } }),
+      });
+    },
+    [navigate],
+  );
 
   // Open the panel once per newly added item, so closing the tab sticks until
   // the agent records something new.
@@ -138,7 +157,7 @@ function BoardBadge({ threadId, isCompactViewport }: PluginThreadHeaderActionPro
     }
     if (newest === seenRef.current) return;
     seenRef.current = newest;
-    if (newest !== null) openPanel();
+    if (newest !== null) openPanel(newest);
   }, [board, newest, openPanel]);
 
   if (board === null || open === 0) return null;
@@ -147,7 +166,7 @@ function BoardBadge({ threadId, isCompactViewport }: PluginThreadHeaderActionPro
     <Button
       variant="ghost"
       size={isCompactViewport ? "icon" : "sm"}
-      onClick={openPanel}
+      onClick={() => openPanel()}
       aria-label={label}
       className={cn(blocking && "text-destructive")}
     >

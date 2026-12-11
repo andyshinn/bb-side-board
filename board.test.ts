@@ -210,6 +210,22 @@ describe("renderMarkdown", () => {
     );
   });
 
+  it("keeps a labeled question's title a plain paragraph", () => {
+    const { board } = addItems(
+      emptyBoard(),
+      [
+        { kind: "question", label: "Protocol", title: "# Which protocol should we use?" },
+        { kind: "question", label: "Order", title: "1. First or second?" },
+        { kind: "question", label: "Quote", title: "> quoted?" },
+      ],
+      NOW,
+    );
+    const md = renderMarkdown(board, null, { emoji: false });
+    expect(md).toContain("\n\\# Which protocol should we use?\n");
+    expect(md).toContain("\n1\\. First or second?\n");
+    expect(md).toContain("\n\\> quoted?\n");
+  });
+
   it("keeps agent text from opening raw HTML", () => {
     const { board } = addItems(emptyBoard(), [{ kind: "bug", title: "<script>x</script>" }], NOW);
     expect(renderMarkdown(board, null)).not.toContain("<script>");

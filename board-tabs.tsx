@@ -1,7 +1,7 @@
 // The Tabs panel style: one tab per kind, a status filter, inbox-style rows,
 // and answer buttons that fill this thread's message box (never send it).
 // Agent text renders as React text nodes only, never as HTML.
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
 import { experimental_copyToClipboard, useComposers } from "@get-bb/plugin-sdk/app";
 import { headingText, statusWord, viewModel } from "./board";
@@ -38,7 +38,8 @@ const NARROW_PX = 320;
 function useAnswer(threadId: string) {
   const composers = useComposers();
   const composer = composers.find((handle) => handle.scope.kind === "thread" && handle.scope.threadId === threadId);
-  const [copied, setCopied] = useState(false);
+  /** Feedback when there is no composer: copied, or the text to type when copying failed. */
+  const [notice, setNotice] = useState<{ copied: true } | { copied: false; text: string } | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
 
@@ -53,15 +54,19 @@ function useAnswer(threadId: string) {
           // The composer went away between render and click: fall back to copying.
         }
       }
-      if (await experimental_copyToClipboard({ text })) {
-        setCopied(true);
-        clearTimeout(timer.current);
-        timer.current = setTimeout(() => setCopied(false), COPIED_MS);
+      const copied = await experimental_copyToClipboard({ text }).catch(() => false);
+      clearTimeout(timer.current);
+      if (copied) {
+        setNotice({ copied: true });
+        timer.current = setTimeout(() => setNotice(null), COPIED_MS);
+      } else {
+        // Stays until the next answer click: the user needs time to select it.
+        setNotice({ copied: false, text });
       }
     },
     [composer],
   );
-  return { answer, copied };
+  return { answer, notice };
 }
 
 function useWidth<T extends HTMLElement>() {
@@ -98,11 +103,27 @@ function tabView(view: ViewModel, tab: Tab): KindView {
 /** Blocking only applies where questions are listed. */
 const hasQuestions = (tab: Tab) => tab === "question" || tab === "all";
 
-export function BoardTabs({ board, threadId, updated }: { board: Board; threadId: string; updated: string | null }) {
+export function BoardTabs({
+  board,
+  threadId,
+  updated,
+  focusId,
+}: {
+  board: Board;
+  threadId: string;
+  updated: string | null;
+  /** The item whose arrival auto-opened the panel: start on its tab. */
+  focusId: string | null;
+}) {
+  const ids = useId();
+  const tabId = (kind: Tab) => `${ids}-tab-${kind}`;
+  const listId = `${ids}-list`;
   const view = useMemo(() => viewModel(board), [board]);
-  const [tab, setTab] = useState<Tab>(() => defaultTab(board));
+  const [tab, setTab] = useState<Tab>(
+    () => board.items.find((item) => item.id === focusId && item.status === "open")?.kind ?? defaultTab(board),
+  );
   const [filter, setFilter] = useState<Filter>("all");
-  const { answer, copied } = useAnswer(threadId);
+  const { answer, notice } = useAnswer(threadId);
   const { ref: rootRef, width } = useWidth<HTMLDivElement>();
   const tabRefs = useRef<Partial<Record<Tab, HTMLButtonElement | null>>>({});
 
@@ -168,9 +189,9 @@ export function BoardTabs({ board, threadId, updated }: { board: Board; threadId
                 }}
                 type="button"
                 role="tab"
-                id={`side-board-tab-${entry.kind}`}
+                id={tabId(entry.kind)}
                 aria-selected={selected}
-                aria-controls="side-board-list"
+                aria-controls={listId}
                 tabIndex={selected ? 0 : -1}
                 onClick={() => selectTab(entry.kind)}
                 className={cn(
@@ -225,9 +246,9 @@ export function BoardTabs({ board, threadId, updated }: { board: Board; threadId
       </div>
 
       <div
-        id="side-board-list"
+        id={listId}
         role="tabpanel"
-        aria-labelledby={`side-board-tab-${tab}`}
+        aria-labelledby={tabId(tab)}
         className="min-h-0 flex-1 overflow-y-auto"
       >
         {empty ? (
@@ -245,13 +266,17 @@ export function BoardTabs({ board, threadId, updated }: { board: Board; threadId
         )}
       </div>
 
-      {copied || showHint ? (
+      {notice !== null || showHint ? (
         <p
-          role={copied ? "status" : undefined}
+          role={notice !== null ? "status" : undefined}
           className="shrink-0 border-t border-border bg-muted/40 px-4 py-2.5 text-xs text-muted-foreground"
         >
-          {copied ? (
+          {notice?.copied === true ? (
             "Copied — paste it in chat"
+          ) : notice?.copied === false ? (
+            <>
+              Couldn't copy. Type it in chat: <span className="font-mono text-foreground select-all">{notice.text}</span>
+            </>
           ) : (
             <>
               Click an answer to add it to the message box, or type <code>go</code> to take every recommendation.
@@ -276,14 +301,18 @@ function Status({ item }: { item: Item }) {
   return (
     <span
       className={cn(
-        "flex shrink-0 items-center gap-1.5 whitespace-nowrap",
+        "flex items-center gap-1.5",
+        // A todo's estimate is free text: let a long one wrap instead of pushing the title out.
+        item.kind === "todo" && item.estimate !== null
+          ? "max-w-[45%] min-w-0 text-right break-words"
+          : "shrink-0 whitespace-nowrap",
         item.blocking ? "text-destructive" : "text-muted-foreground",
       )}
     >
       <span
         aria-hidden
         className={cn(
-          "size-[7px] rounded-full",
+          "size-[7px] shrink-0 rounded-full",
           item.blocking ? "bg-destructive" : item.kind === "question" ? "bg-amber-500" : "bg-muted-foreground/60",
         )}
       />

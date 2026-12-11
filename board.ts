@@ -263,6 +263,13 @@ function plural(count: number, word: string): string {
   return `\`${count} ${word}${count === 1 ? "" : "s"}\``;
 }
 
+/** Inline text that starts a paragraph: also keep it from opening a heading, quote, list, rule or fence. */
+function paragraph(text: string): string {
+  return inline(text)
+    .replace(/^(\s*\d+)([.)])/, "$1\\$2")
+    .replace(/^(\s*)([#>*+=_~`|-])/, "$1\\$2");
+}
+
 export type MarkdownOptions = {
   /** Status markers (⬜ 🔒 ✅ 🟢 🔴 ☑) in headings and lists. ☐ for open todos stays either way. */
   emoji: boolean;
@@ -272,7 +279,7 @@ function questionBlock(item: Item, emoji: boolean): string {
   const marker = emoji ? (item.blocking ? "⬜🔒 " : "⬜ ") : "";
   const status = item.blocking ? "blocking" : "open";
   const lines = [`### ${marker}${item.id} · ${inline(headingText(item))} · \`${status}\``, ""];
-  if (item.label !== null) lines.push(inline(item.title), "");
+  if (item.label !== null) lines.push(paragraph(item.title), "");
   if (item.detail !== null) {
     lines.push("<details><summary>Why this came up</summary>", "", inline(item.detail), "", "</details>", "");
   }
