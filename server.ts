@@ -55,7 +55,7 @@ export default async function plugin(bb: BbPluginApi) {
       type: "boolean",
       label: "Nudge agents that forget the board",
       description:
-        "After a reply that asks a question, mentions a bug or deferred work, or finishes open work without updating the board, send the agent one short reminder.",
+        "After a reply that leaves a question for later, a bug or deferred work off the board, or finishes open work without closing it, send the agent one short reminder.",
       default: true,
     },
   });
