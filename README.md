@@ -4,9 +4,13 @@ A [bb](https://getbb.app) plugin that keeps an overview of the questions your ag
 
 Agents ask questions mid-reply, between a diff and a test run, and the questions scroll away.
 You answer one, miss the next, and the agent waits on a decision you never saw. Side board pulls
-every question into a panel beside the thread, numbered `Q1`, `Q2`, …, with the agent's
+the questions an agent leaves for later into a panel beside the thread, numbered `Q1`, `Q2`, …, with the agent's
 recommendation and alternatives. Answer in chat with `Q2 postgres`, or `go` to accept every
 recommendation. The agent closes each question as soon as it is answered.
+
+A question the agent cannot continue without goes through its own question prompt (such as
+AskUserQuestion in Claude Code), where you answer it on the spot, and stays off the board. The board
+holds a blocking question only when the agent has no such prompt.
 
 The same panel collects the bugs an agent noticed but was not asked to fix (`B1`) and the work it
 deferred (`T1`). Open items come first; closed ones stay visible with their resolution.
@@ -58,7 +62,7 @@ releases.
 
 | Key | Default | |
 | --- | --- | --- |
-| `nudge` | `true` | Remind an agent that asked a question, mentioned a bug or deferred work, or finished open work, without updating the board. One reminder per turn at most. |
+| `nudge` | `true` | Remind an agent that left a question for later, a bug or deferred work off the board, or finished open work without closing it. One reminder per turn at most. |
 | `panelStyle` | `tabs` | `tabs`: one tab per kind with filters and clickable answers. `markdown`: one formatted page. Open panels switch without a reload. |
 | `emoji` | `true` | Status markers (⬜ 🔒 ✅ 🟢 🔴) in the Markdown style. Tabs never uses emoji. |
 

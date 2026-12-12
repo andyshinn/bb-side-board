@@ -6,6 +6,7 @@ import {
   detectMiss,
   emptyBoard,
   formatBoard,
+  nudgeText,
   renderMarkdown,
   statusWord,
   viewModel,
@@ -73,6 +74,10 @@ describe("detectMiss", () => {
   it("flags finished work while board items stay open", () => {
     expect(detectMiss("The docs are written and done.", withTodo, false).unclosed).toBe(true);
     expect(detectMiss("The docs are written and done.", emptyBoard(), false).unclosed).toBe(false);
+  });
+
+  it("tells the agent that questions asked through an ask tool need no entry", () => {
+    expect(nudgeText({ unboarded: true, unclosed: false })).toContain("interactive question tool");
   });
 
   it("stays quiet when the board was touched this turn", () => {

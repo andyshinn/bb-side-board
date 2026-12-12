@@ -199,7 +199,7 @@ export function nudgeText(miss: Miss): string {
   const asks: string[] = [];
   if (miss.unboarded) {
     asks.push(
-      "Your last reply asked a question or mentioned a bug or deferred work, but nothing was added to the side board. Add each one with `board_add`.",
+      "Your last reply asked a question or mentioned a bug or deferred work, but nothing was added to the side board. Add each one with `board_add`. A question you asked, or the user answered, through an interactive question tool (e.g. AskUserQuestion) does not need recording.",
     );
   }
   if (miss.unclosed) {
