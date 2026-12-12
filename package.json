@@ -8,7 +8,7 @@
   },
   "bb": {
     "name": "Side Board",
-    "description": "See every question, bug and todo your agent raises in a side panel, numbered Q1/B1/T1, added and closed automatically.",
+    "description": "See the open questions, bugs and todos your agent raises in a side panel, numbered Q1/B1/T1, added and closed automatically.",
     "branding": {
       "icon": "ListTodo"
     },
