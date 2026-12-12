@@ -40,12 +40,13 @@ const RULES = `## Side board
 
 This thread has a side board: a panel beside the chat listing the open questions, bugs and todos of this conversation. Keep it current with these tools. It is the user's overview, so it must never miss an item.
 
-- **Question** you need the user to answer or decide → \`board_add\` kind "question", in the same turn you ask it. Give a 1-4 word \`label\`, exactly one \`recommendation\`, up to 3 \`alternatives\` with their trade-off, and \`blocking: true\` only when you cannot continue without it. When it is not blocking, proceed on your recommendation and say so.
+- **Question you need answered now** → ask it with your own interactive question tool (e.g. AskUserQuestion) when you have one, and do not add it to the board. Only without such a tool, add it as below with \`blocking: true\`.
+- **Question for later**: a decision you will not wait on → \`board_add\` kind "question", in the same turn you raise it. Give a 1-4 word \`label\`, exactly one \`recommendation\`, and up to 3 \`alternatives\` with their trade-off. Proceed on your recommendation and say so.
 - **Bug** you noticed but were not asked to fix → \`board_add\` kind "bug" with \`location\` (file:line or a command). Record it; do not fix it mid-task.
 - **Todo**: work you deferred, or a later step for the user → \`board_add\` kind "todo" with a concrete \`estimate\`.
 - Add several items in one \`board_add\` call.
 - **Close** an item with \`board_close\` in the same turn it is answered, fixed, done or dropped. When the user answers "Q3 clerk", close Q3 with that answer. When the user says "go", close every open question with its recommendation.
-- In chat, refer to items only by id: one line per new open question, e.g. \`Q3 · Clerk or Lucia? (recommend Clerk)\`, then: Answer by id, e.g. \`Q3 lucia\`, or \`go\` to take all recommendations. Do not restate bugs and todos in prose; the panel shows them.
+- In chat, refer to board items only by id: one line per new open question, e.g. \`Q3 · Clerk or Lucia? (recommend Clerk)\`, then: Answer by id, e.g. \`Q3 lucia\`, or \`go\` to take all recommendations. Do not restate bugs and todos in prose; the panel shows them.
 - \`board_list\` shows the current board when you need ids.`;
 
 export default async function plugin(bb: BbPluginApi) {
