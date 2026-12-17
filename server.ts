@@ -12,6 +12,7 @@ import { z } from "zod";
 import {
   addItems,
   boardSchema,
+  canNudge,
   closeItems,
   closeSchema,
   counts,
@@ -183,7 +184,7 @@ export default async function plugin(bb: BbPluginApi) {
     if (nudged.delete(thread.id)) return;
     // No start time means the plugin loaded mid-turn; it cannot tell what the
     // turn touched, so it stays quiet.
-    if (!nudge || startedAt === undefined || lastAssistantText === null) return;
+    if (!nudge || !canNudge(thread) || startedAt === undefined || lastAssistantText === null) return;
     const board = await readBoard(thread.id);
     const touched = board.touchedAt !== null && board.touchedAt >= startedAt;
     const miss = detectMiss(lastAssistantText, board, touched);
