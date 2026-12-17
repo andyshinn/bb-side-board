@@ -195,6 +195,14 @@ export function detectMiss(lastAssistantText: string, board: Board, touchedThisT
   return { unboarded: raises, unclosed: finishes };
 }
 
+/**
+ * A child thread's last reply is its report to the parent. A reminder would start
+ * another turn there and hide that report.
+ */
+export function canNudge(thread: { parentThreadId: string | null }): boolean {
+  return thread.parentThreadId === null;
+}
+
 export function nudgeText(miss: Miss): string {
   const asks: string[] = [];
   if (miss.unboarded) {

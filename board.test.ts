@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   addItems,
+  canNudge,
   closeItems,
   closeSchema,
   detectMiss,
@@ -278,5 +279,12 @@ describe("viewModel", () => {
       "B1:Open",
       "B2:Fixed",
     ]);
+  });
+});
+
+describe("canNudge", () => {
+  it("reminds a root thread but not a child thread", () => {
+    expect(canNudge({ parentThreadId: null })).toBe(true);
+    expect(canNudge({ parentThreadId: "thr_parent" })).toBe(false);
   });
 });

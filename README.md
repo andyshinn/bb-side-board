@@ -62,7 +62,7 @@ releases.
 
 | Key | Default | |
 | --- | --- | --- |
-| `nudge` | `true` | Remind an agent that left a question for later, a bug or deferred work off the board, or finished open work without closing it. One reminder per turn at most. |
+| `nudge` | `true` | Remind an agent that left a question for later, a bug or deferred work off the board, or finished open work without closing it. One reminder per turn at most, and none in child threads: their last reply is the report to the parent. |
 | `panelStyle` | `tabs` | `tabs`: one tab per kind with filters and clickable answers. `markdown`: one formatted page. Open panels switch without a reload. |
 | `emoji` | `true` | Status markers (⬜ 🔒 ✅ 🟢 🔴) in the Markdown style. Tabs never uses emoji. |
 
